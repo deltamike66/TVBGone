@@ -10,8 +10,21 @@ import android.os.Bundle
 import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,12 +35,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -36,7 +47,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -46,6 +72,16 @@ const val PAUSA_TRA_CODICI_MS = 205L   // pausa tra un codice e l'altro, come ne
 const val ZONA_EU = 0
 const val ZONA_NA = 1
 const val ZONA_TUTTE = 2
+
+// palette: sfondo blu notte, pulsante rosso, accento ciano
+val ColoreSfondoAlto = Color(0xFF161E3A)
+val ColoreSfondoBasso = Color(0xFF05070D)
+val ColoreRosso = Color(0xFFFF3B3B)
+val ColoreRossoScuro = Color(0xFFA3122A)
+val ColoreAccento = Color(0xFF3DDCFF)
+val ColoreGiallo = Color(0xFFFFC14D)
+val ColoreTestoTenue = Color(0xFF8A93B0)
+val ColoreCard = Color(0x14FFFFFF)
 
 // un codice POWER già espanso: durate in microsecondi, ON/OFF alternati, inizia e finisce con ON
 class CodiceIr(val nome: String, val freq: Int, val pausaUs: Int, val pattern: IntArray)
@@ -64,9 +100,19 @@ class MainActivity : ComponentActivity() {
     private var inCorso by mutableStateOf(false)
     private var avanzamento by mutableFloatStateOf(0f)
     private var zona by mutableIntStateOf(ZONA_EU)
+    private var nInviati by mutableIntStateOf(0)
+    private var nSaltati by mutableIntStateOf(0)
+    private var nErrori by mutableIntStateOf(0)
+    private var inPausa by mutableStateOf(false)   // fermato con STOP, si può riprendere
+    private var prossimo = 0                       // indice del prossimo codice da inviare
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // barre di sistema trasparenti con icone chiare, sopra lo sfondo scuro
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
 
         ir = getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
         if (ir == null || !ir!!.hasIrEmitter()) {
@@ -141,21 +187,33 @@ class MainActivity : ComponentActivity() {
         if (inCorso || ir == null) return
         val codici = listaPerZona(zona)
         fermati = false
+        if (!inPausa) azzera()
+        // si riparte da dove ci si era fermati (0 se è un nuovo giro)
+        val inizio = prossimo
+        val giaInviati = nInviati
+        val giaSaltati = nSaltati
+        val giaErrori = nErrori
+        inPausa = false
         inCorso = true
-        avanzamento = 0f
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         worker = Thread {
-            var inviati = 0
-            var saltati = 0
-            var errori = 0
+            var inviati = giaInviati
+            var saltati = giaSaltati
+            var errori = giaErrori
             val totale = codici.size
+            var daInviare = inizio
 
-            for (i in 0 until totale) {
+            fun aggiornaConteggi() {
+                val a = inviati; val b = saltati; val e = errori
+                runOnUiThread { nInviati = a; nSaltati = b; nErrori = e }
+            }
+
+            for (i in inizio until totale) {
                 if (fermati) break
                 val c = codici[i]
                 runOnUiThread {
-                    stato = "${i + 1}/$totale  ${c.nome}  ${c.freq} Hz"
+                    stato = "${i + 1}/$totale  ·  ${c.nome}  ·  ${c.freq / 1000.0} kHz"
                     avanzamento = (i + 1).toFloat() / totale
                 }
 
@@ -163,6 +221,8 @@ class MainActivity : ComponentActivity() {
                 if (freq == 0) {
                     saltati++
                     Log.i(TAG, "saltato ${c.nome}: portante ${c.freq} Hz non supportata")
+                    aggiornaConteggi()
+                    daInviare = i + 1
                     continue
                 }
                 if (freq != c.freq) Log.i(TAG, "${c.nome}: portante ${c.freq} Hz inviata a $freq Hz")
@@ -174,6 +234,8 @@ class MainActivity : ComponentActivity() {
                     errori++
                     Log.e(TAG, "errore su ${c.nome}", e)
                 }
+                aggiornaConteggi()
+                daInviare = i + 1
 
                 try {
                     Thread.sleep(c.pausaUs / 1000 + PAUSA_TRA_CODICI_MS)
@@ -182,11 +244,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val esito = (if (fermati) "Fermato" else "Finito") +
-                        ": inviati $inviati, saltati $saltati, errori $errori"
-            Log.i(TAG, esito)
+            val pausa = fermati && daInviare < totale
+            val esito = if (pausa) "In pausa a $daInviare/$totale" else "Finito: le TV intorno dovrebbero essere spente"
+            Log.i(TAG, "$esito (inviati $inviati, saltati $saltati, errori $errori)")
             runOnUiThread {
                 stato = esito
+                inPausa = pausa
+                prossimo = if (pausa) daInviare else 0
                 inCorso = false
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
@@ -199,45 +263,223 @@ class MainActivity : ComponentActivity() {
         worker?.interrupt()
     }
 
+    // torna allo stato iniziale: il prossimo VIA! riparte dal primo codice
+    private fun azzera() {
+        if (inCorso) return
+        inPausa = false
+        prossimo = 0
+        avanzamento = 0f
+        nInviati = 0
+        nSaltati = 0
+        nErrori = 0
+        stato = "Pronto"
+    }
+
     @Composable
     private fun Schermata() {
-        MaterialTheme {
-            Surface(Modifier.fillMaxSize()) {
+        MaterialTheme(colorScheme = darkColorScheme(primary = ColoreAccento)) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(ColoreSfondoAlto, ColoreSfondoBasso)))
+            ) {
                 Column(
-                    modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                    modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("TV-B-Gone", fontSize = 34.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        "TV-B-GONE",
+                        fontSize = 38.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 6.sp,
+                        color = Color.White
+                    )
+                    Image(
+                        painter = painterResource(R.drawable.illustrazione),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxWidth().height(170.dp)
+                    )
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(zona == ZONA_EU, { zona = ZONA_EU }, enabled = !inCorso)
-                        Text("EU")
-                        RadioButton(zona == ZONA_NA, { zona = ZONA_NA }, enabled = !inCorso)
-                        Text("NA")
-                        RadioButton(zona == ZONA_TUTTE, { zona = ZONA_TUTTE }, enabled = !inCorso)
-                        Text("Tutte")
-                    }
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.weight(1f))
+                    PulsanteIr()
+                    PulsanteRicomincia()
+                    Spacer(Modifier.weight(1f))
 
-                    Button(
-                        onClick = { if (inCorso) ferma() else avvia() },
-                        enabled = ir != null,
-                        shape = CircleShape,
-                        modifier = Modifier.size(200.dp)
-                    ) {
-                        Text(if (inCorso) "STOP" else "VIA!", fontSize = 30.sp)
-                    }
-                    Spacer(Modifier.height(24.dp))
-
-                    LinearProgressIndicator(progress = { avanzamento }, modifier = Modifier.fillMaxWidth())
+                    SelettoreZona()
+                    Spacer(Modifier.height(16.dp))
+                    PannelloStato()
                     Spacer(Modifier.height(12.dp))
-                    Text(stato)
-                    Spacer(Modifier.height(12.dp))
-                    Text(infoIr, fontSize = 12.sp)
+                    Text(infoIr, fontSize = 11.sp, color = ColoreTestoTenue, textAlign = TextAlign.Center)
                 }
             }
+        }
+    }
+
+    // grande pulsante rotondo con anello di avanzamento e onde IR animate durante l'invio
+    @Composable
+    private fun PulsanteIr() {
+        val vibrazione = LocalHapticFeedback.current
+        val onde = rememberInfiniteTransition(label = "onde")
+        val fase by onde.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing)),
+            label = "fase"
+        )
+        val progresso by animateFloatAsState(avanzamento, label = "progresso")
+        val colore by animateColorAsState(
+            when {
+                ir == null -> Color(0xFF3A3F55)
+                inCorso -> ColoreRossoScuro
+                else -> ColoreRosso
+            },
+            label = "colore"
+        )
+
+        Box(Modifier.size(270.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val raggioPulsante = 95.dp.toPx()
+                if (inCorso) {
+                    // tre onde sfasate che si allargano e svaniscono
+                    for (k in 0 until 3) {
+                        val t = (fase + k / 3f) % 1f
+                        drawCircle(
+                            color = ColoreRosso.copy(alpha = (1f - t) * 0.45f),
+                            radius = raggioPulsante + t * (size.minDimension / 2 - raggioPulsante),
+                            style = Stroke(width = 3.dp.toPx())
+                        )
+                    }
+                }
+                val raggioAnello = raggioPulsante + 16.dp.toPx()
+                val angolo = Offset(center.x - raggioAnello, center.y - raggioAnello)
+                val lato = Size(raggioAnello * 2, raggioAnello * 2)
+                val spessore = 6.dp.toPx()
+                drawArc(Color.White.copy(alpha = 0.08f), 0f, 360f, false, angolo, lato, style = Stroke(spessore))
+                drawArc(
+                    ColoreAccento, -90f, 360f * progresso, false, angolo, lato,
+                    style = Stroke(spessore, cap = StrokeCap.Round)
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(190.dp)
+                    .shadow(28.dp, CircleShape, ambientColor = colore, spotColor = colore)
+                    .clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(lerp(colore, Color.White, 0.3f), colore)))
+                    .clickable(enabled = ir != null) {
+                        vibrazione.performHapticFeedback(HapticFeedbackType.LongPress)
+                        if (inCorso) ferma() else avvia()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        if (inCorso) "STOP" else if (inPausa) "RIPRENDI" else "VIA!",
+                        fontSize = if (inPausa && !inCorso) 28.sp else 42.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color.White
+                    )
+                    if (inCorso || inPausa) {
+                        Text("${(avanzamento * 100).toInt()}%", fontSize = 16.sp, color = Color.White.copy(alpha = 0.8f))
+                    }
+                }
+            }
+        }
+    }
+
+    // pulsante per ripartire da capo, visibile solo da fermi dopo aver inviato qualcosa
+    @Composable
+    private fun PulsanteRicomincia() {
+        val visibile = !inCorso && avanzamento > 0f
+        val opacita by animateFloatAsState(if (visibile) 1f else 0f, label = "ricomincia")
+        Box(
+            modifier = Modifier
+                .alpha(opacita)
+                .clip(RoundedCornerShape(50))
+                .background(ColoreCard)
+                .clickable(enabled = visibile) { azzera() }
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("↺  Ricomincia", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color.White)
+        }
+    }
+
+    // selettore della zona a pillola, con la voce scelta evidenziata
+    @Composable
+    private fun SelettoreZona() {
+        val voci = listOf(ZONA_EU to "Europa", ZONA_NA to "America", ZONA_TUTTE to "Tutte")
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(50))
+                .background(ColoreCard)
+                .padding(4.dp)
+        ) {
+            for ((valore, etichetta) in voci) {
+                val scelta = zona == valore
+                val sfondo by animateColorAsState(if (scelta) ColoreAccento else Color.Transparent, label = "zona")
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(50))
+                        .background(sfondo)
+                        .clickable(enabled = !inCorso) {
+                            if (zona != valore) {
+                                zona = valore
+                                azzera()   // cambiando zona si riparte dall'inizio
+                            }
+                        }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        etichetta,
+                        fontSize = 14.sp,
+                        fontWeight = if (scelta) FontWeight.Bold else FontWeight.Medium,
+                        color = if (scelta) ColoreSfondoBasso
+                                else if (inCorso) ColoreTestoTenue else Color.White
+                    )
+                }
+            }
+        }
+    }
+
+    // riquadro con il codice in corso e i contatori
+    @Composable
+    private fun PannelloStato() {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(ColoreCard)
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                stato,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth()) {
+                Contatore("inviati", nInviati, ColoreAccento, Modifier.weight(1f))
+                Contatore("saltati", nSaltati, ColoreGiallo, Modifier.weight(1f))
+                Contatore("errori", nErrori, ColoreRosso, Modifier.weight(1f))
+            }
+        }
+    }
+
+    @Composable
+    private fun Contatore(etichetta: String, valore: Int, colore: Color, modifier: Modifier) {
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("$valore", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = colore)
+            Text(etichetta, fontSize = 12.sp, color = ColoreTestoTenue)
         }
     }
 }
