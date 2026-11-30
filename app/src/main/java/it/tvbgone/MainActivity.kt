@@ -24,6 +24,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -131,8 +132,11 @@ class MainActivity : ComponentActivity() {
             portanti = ir!!.carrierFrequencies
             val p = portanti
             infoIr = if (p == null || p.isEmpty()) getString(R.string.portanti_sconosciute)
-                     else getString(R.string.portanti_supportate,
-                                    p.joinToString(", ") { "${it.minFrequency}-${it.maxFrequency} Hz" })
+                     else getString(R.string.portanti_supportate, p.joinToString(", ") {
+                         // frequenze fisse (min = max) come "38", intervalli come "30-60"
+                         if (it.minFrequency == it.maxFrequency) khz(it.minFrequency)
+                         else khz(it.minFrequency) + "-" + khz(it.maxFrequency)
+                     } + " kHz")
             Log.i(TAG, infoIr)
         }
 
@@ -143,6 +147,9 @@ class MainActivity : ComponentActivity() {
         ferma()
         super.onDestroy()
     }
+
+    private fun khz(hz: Int): String =
+        if (hz % 1000 == 0) "${hz / 1000}" else String.format("%.1f", hz / 1000.0)
 
     // legge un file di codici dagli assets (formato generato da converti_codici.py)
     private fun caricaCodici(file: String): List<CodiceIr> {
@@ -295,7 +302,8 @@ class MainActivity : ComponentActivity() {
             ) {
                 Column(
                     modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween   // lo spazio avanzato va tra gli elementi
                 ) {
                     Spacer(Modifier.height(16.dp))
                     Text(
@@ -305,11 +313,12 @@ class MainActivity : ComponentActivity() {
                         letterSpacing = 6.sp,
                         color = Color.White
                     )
-                    // l'illustrazione si rimpicciolisce se lo schermo è basso, così sotto non si taglia niente
+                    // l'illustrazione prende quasi tutto lo spazio libero (max 170 dp) e si
+                    // rimpicciolisce se lo schermo è basso, così sotto non si taglia niente
                     Image(
                         painter = painterResource(R.drawable.illustrazione),
                         contentDescription = null,
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 170.dp).weight(2f, fill = false)
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 170.dp).weight(8f, fill = false)
                     )
 
                     Spacer(Modifier.weight(1f))
