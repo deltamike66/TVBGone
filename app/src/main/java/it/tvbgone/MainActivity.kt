@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -304,10 +305,11 @@ class MainActivity : ComponentActivity() {
                         letterSpacing = 6.sp,
                         color = Color.White
                     )
+                    // l'illustrazione si rimpicciolisce se lo schermo è basso, così sotto non si taglia niente
                     Image(
                         painter = painterResource(R.drawable.illustrazione),
                         contentDescription = null,
-                        modifier = Modifier.fillMaxWidth().height(170.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 170.dp).weight(2f, fill = false)
                     )
 
                     Spacer(Modifier.weight(1f))
@@ -363,9 +365,9 @@ class MainActivity : ComponentActivity() {
             label = "colore"
         )
 
-        Box(Modifier.size(270.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(250.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
-                val raggioPulsante = 95.dp.toPx()
+                val raggioPulsante = 90.dp.toPx()
                 if (inCorso) {
                     // tre onde sfasate che si allargano e svaniscono
                     for (k in 0 until 3) {
@@ -390,7 +392,7 @@ class MainActivity : ComponentActivity() {
 
             Box(
                 modifier = Modifier
-                    .size(190.dp)
+                    .size(180.dp)
                     .shadow(28.dp, CircleShape, ambientColor = colore, spotColor = colore)
                     .clip(CircleShape)
                     .background(Brush.radialGradient(listOf(lerp(colore, Color.White, 0.3f), colore)))

@@ -6,6 +6,13 @@ An Android app that turns a phone with an infrared blaster into a
 [TV-B-Gone](https://www.tvbgone.com/): it sends, one after the other, the
 POWER codes of hundreds of TV models, switching off the TVs around you.
 
+<p align="center">
+  <img src="docs/screenshots/1_pronto.jpg" width="200" alt="Ready">
+  <img src="docs/screenshots/2_invio.jpg" width="200" alt="Sending">
+  <img src="docs/screenshots/3_pausa.jpg" width="200" alt="Paused">
+  <img src="docs/screenshots/4_info.jpg" width="200" alt="About">
+</p>
+
 ## Requirements
 
 - An Android phone with a built-in **IR emitter** (many Xiaomi, Redmi and POCO
@@ -48,6 +55,10 @@ Android Studio.
 4. Press **STOP** to pause. **RESUME** continues from where it stopped,
    **↺ Start over** goes back to the first code. Changing region while paused
    also starts over.
+
+The interface is in English, or in Italian if the phone is set to Italian. On
+Android 13 and newer you can also pick the language for this app only, in
+Settings → Apps → TVBGone → Language.
 
 A full run of the European codes takes about a minute. The screen stays on
 while sending.
@@ -93,6 +104,13 @@ purpose (hospitals, information displays, someone watching the match...).
 Un'app Android che trasforma un telefono con emettitore infrarossi in un
 [TV-B-Gone](https://www.tvbgone.com/): invia uno dopo l'altro i codici POWER di
 centinaia di modelli di televisori, spegnendo le TV intorno a te.
+
+<p align="center">
+  <img src="docs/screenshots/1_pronto.jpg" width="200" alt="Pronto">
+  <img src="docs/screenshots/2_invio.jpg" width="200" alt="Invio in corso">
+  <img src="docs/screenshots/3_pausa.jpg" width="200" alt="In pausa">
+  <img src="docs/screenshots/4_info.jpg" width="200" alt="Informazioni">
+</p>
 
 ## Requisiti
 
@@ -141,7 +159,8 @@ Un giro completo dei codici europei dura circa un minuto. Durante l'invio lo
 schermo resta acceso.
 
 L'interfaccia è in italiano se il telefono è impostato in italiano, altrimenti
-in inglese.
+in inglese. Da Android 13 si può anche scegliere la lingua solo per questa
+app, in Impostazioni → App → TVBGone → Lingua.
 
 ### Frequenze portanti
 
