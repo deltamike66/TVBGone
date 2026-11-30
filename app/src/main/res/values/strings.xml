@@ -1,3 +1,24 @@
 <resources>
-    <string name="app_name">TVBGone</string>
+    <string name="app_name" translatable="false">TVBGone</string>
+
+    <string name="stato_pronto">Ready</string>
+    <string name="ir_assente">IR emitter not found</string>
+    <string name="portanti_sconosciute">Supported carriers: unknown</string>
+    <string name="portanti_supportate">Supported carriers: %1$s</string>
+    <string name="stato_invio">%1$d/%2$d  ·  %3$s  ·  %4$.1f kHz</string>
+    <string name="stato_pausa">Paused at %1$d/%2$d</string>
+    <string name="stato_finito">Done: nearby TVs should be off</string>
+
+    <string name="pulsante_via">GO!</string>
+    <string name="pulsante_stop">STOP</string>
+    <string name="pulsante_riprendi">RESUME</string>
+    <string name="ricomincia">↺  Start over</string>
+
+    <string name="zona_eu">Europe</string>
+    <string name="zona_na">America</string>
+    <string name="zona_tutte">All</string>
+
+    <string name="inviati">sent</string>
+    <string name="saltati">skipped</string>
+    <string name="errori">errors</string>
 </resources>

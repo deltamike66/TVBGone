@@ -1,0 +1,22 @@
+<resources>
+    <string name="stato_pronto">Pronto</string>
+    <string name="ir_assente">Emettitore IR non trovato</string>
+    <string name="portanti_sconosciute">Portanti supportate: sconosciute</string>
+    <string name="portanti_supportate">Portanti supportate: %1$s</string>
+    <string name="stato_invio">%1$d/%2$d  ·  %3$s  ·  %4$.1f kHz</string>
+    <string name="stato_pausa">In pausa a %1$d/%2$d</string>
+    <string name="stato_finito">Finito: le TV intorno dovrebbero essere spente</string>
+
+    <string name="pulsante_via">VIA!</string>
+    <string name="pulsante_stop">STOP</string>
+    <string name="pulsante_riprendi">RIPRENDI</string>
+    <string name="ricomincia">↺  Ricomincia</string>
+
+    <string name="zona_eu">Europa</string>
+    <string name="zona_na">America</string>
+    <string name="zona_tutte">Tutte</string>
+
+    <string name="inviati">inviati</string>
+    <string name="saltati">saltati</string>
+    <string name="errori">errori</string>
+</resources>

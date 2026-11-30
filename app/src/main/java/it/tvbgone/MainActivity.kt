@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -95,7 +96,7 @@ class MainActivity : ComponentActivity() {
     @Volatile private var fermati = false
 
     // stato mostrato a schermo (scritto solo dal thread UI)
-    private var stato by mutableStateOf("Pronto")
+    private var stato by mutableStateOf("")
     private var infoIr by mutableStateOf("")
     private var inCorso by mutableStateOf(false)
     private var avanzamento by mutableFloatStateOf(0f)
@@ -114,16 +115,18 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
 
+        stato = getString(R.string.stato_pronto)
         ir = getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
         if (ir == null || !ir!!.hasIrEmitter()) {
             ir = null
-            stato = "Emettitore IR non trovato"
+            stato = getString(R.string.ir_assente)
         } else {
             // intervalli di portante supportati dall'hardware (può essere null su alcuni HAL)
             portanti = ir!!.carrierFrequencies
             val p = portanti
-            infoIr = if (p == null || p.isEmpty()) "Portanti supportate: sconosciute"
-                     else "Portanti supportate: " + p.joinToString(", ") { "${it.minFrequency}-${it.maxFrequency} Hz" }
+            infoIr = if (p == null || p.isEmpty()) getString(R.string.portanti_sconosciute)
+                     else getString(R.string.portanti_supportate,
+                                    p.joinToString(", ") { "${it.minFrequency}-${it.maxFrequency} Hz" })
             Log.i(TAG, infoIr)
         }
 
@@ -213,7 +216,7 @@ class MainActivity : ComponentActivity() {
                 if (fermati) break
                 val c = codici[i]
                 runOnUiThread {
-                    stato = "${i + 1}/$totale  ·  ${c.nome}  ·  ${c.freq / 1000.0} kHz"
+                    stato = getString(R.string.stato_invio, i + 1, totale, c.nome, c.freq / 1000.0)
                     avanzamento = (i + 1).toFloat() / totale
                 }
 
@@ -245,7 +248,8 @@ class MainActivity : ComponentActivity() {
             }
 
             val pausa = fermati && daInviare < totale
-            val esito = if (pausa) "In pausa a $daInviare/$totale" else "Finito: le TV intorno dovrebbero essere spente"
+            val esito = if (pausa) getString(R.string.stato_pausa, daInviare, totale)
+                        else getString(R.string.stato_finito)
             Log.i(TAG, "$esito (inviati $inviati, saltati $saltati, errori $errori)")
             runOnUiThread {
                 stato = esito
@@ -272,7 +276,7 @@ class MainActivity : ComponentActivity() {
         nInviati = 0
         nSaltati = 0
         nErrori = 0
-        stato = "Pronto"
+        stato = getString(R.string.stato_pronto)
     }
 
     @Composable
@@ -376,7 +380,11 @@ class MainActivity : ComponentActivity() {
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        if (inCorso) "STOP" else if (inPausa) "RIPRENDI" else "VIA!",
+                        stringResource(
+                            if (inCorso) R.string.pulsante_stop
+                            else if (inPausa) R.string.pulsante_riprendi
+                            else R.string.pulsante_via
+                        ),
                         fontSize = if (inPausa && !inCorso) 28.sp else 42.sp,
                         fontWeight = FontWeight.Black,
                         color = Color.White
@@ -403,14 +411,14 @@ class MainActivity : ComponentActivity() {
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text("↺  Ricomincia", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color.White)
+            Text(stringResource(R.string.ricomincia), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color.White)
         }
     }
 
     // selettore della zona a pillola, con la voce scelta evidenziata
     @Composable
     private fun SelettoreZona() {
-        val voci = listOf(ZONA_EU to "Europa", ZONA_NA to "America", ZONA_TUTTE to "Tutte")
+        val voci = listOf(ZONA_EU to R.string.zona_eu, ZONA_NA to R.string.zona_na, ZONA_TUTTE to R.string.zona_tutte)
         Row(
             Modifier
                 .fillMaxWidth()
@@ -436,7 +444,7 @@ class MainActivity : ComponentActivity() {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        etichetta,
+                        stringResource(etichetta),
                         fontSize = 14.sp,
                         fontWeight = if (scelta) FontWeight.Bold else FontWeight.Medium,
                         color = if (scelta) ColoreSfondoBasso
@@ -468,9 +476,9 @@ class MainActivity : ComponentActivity() {
             )
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth()) {
-                Contatore("inviati", nInviati, ColoreAccento, Modifier.weight(1f))
-                Contatore("saltati", nSaltati, ColoreGiallo, Modifier.weight(1f))
-                Contatore("errori", nErrori, ColoreRosso, Modifier.weight(1f))
+                Contatore(stringResource(R.string.inviati), nInviati, ColoreAccento, Modifier.weight(1f))
+                Contatore(stringResource(R.string.saltati), nSaltati, ColoreGiallo, Modifier.weight(1f))
+                Contatore(stringResource(R.string.errori), nErrori, ColoreRosso, Modifier.weight(1f))
             }
         }
     }
