@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +61,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -66,6 +69,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 
 const val TAG = "TVBGone"
 const val PAUSA_TRA_CODICI_MS = 205L   // pausa tra un codice e l'altro, come nel firmware originale
@@ -104,6 +108,7 @@ class MainActivity : ComponentActivity() {
     private var nInviati by mutableIntStateOf(0)
     private var nSaltati by mutableIntStateOf(0)
     private var nErrori by mutableIntStateOf(0)
+    private var mostraInfo by mutableStateOf(false)
     private var inPausa by mutableStateOf(false)   // fermato con STOP, si può riprendere
     private var prossimo = 0                       // indice del prossimo codice da inviare
 
@@ -316,6 +321,23 @@ class MainActivity : ComponentActivity() {
                     Spacer(Modifier.height(12.dp))
                     Text(infoIr, fontSize = 11.sp, color = ColoreTestoTenue, textAlign = TextAlign.Center)
                 }
+
+                // pulsante informazioni in alto a destra
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .safeDrawingPadding()
+                        .padding(12.dp)
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(ColoreCard)
+                        .clickable { mostraInfo = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("i", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+
+                if (mostraInfo) FinestraInfo { mostraInfo = false }
             }
         }
     }
@@ -392,6 +414,74 @@ class MainActivity : ComponentActivity() {
                     if (inCorso || inPausa) {
                         Text("${(avanzamento * 100).toInt()}%", fontSize = 16.sp, color = Color.White.copy(alpha = 0.8f))
                     }
+                }
+            }
+        }
+    }
+
+    // finestra con crediti, licenza dei codici e link al sito di TV-B-Gone
+    @Composable
+    private fun FinestraInfo(chiudi: () -> Unit) {
+        val apriLink = LocalUriHandler.current
+        val versione = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+        Dialog(onDismissRequest = chiudi) {
+            Column(
+                Modifier
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(ColoreSfondoAlto)
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp)
+            ) {
+                Text(stringResource(R.string.info_titolo), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Spacer(Modifier.height(16.dp))
+                Text(stringResource(R.string.info_inventore), fontSize = 14.sp, color = Color.White)
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.info_codici), fontSize = 14.sp, color = Color.White)
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.info_non_ufficiale), fontSize = 13.sp, color = ColoreTestoTenue)
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.info_uso_responsabile), fontSize = 13.sp, color = ColoreTestoTenue)
+                Spacer(Modifier.height(20.dp))
+
+                // invito a scoprire i kit originali
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(50))
+                        .background(ColoreRosso)
+                        .clickable { apriLink.openUri("https://www.tvbgone.com/") }
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(stringResource(R.string.info_sito), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+                Spacer(Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(50))
+                        .clickable { apriLink.openUri("https://creativecommons.org/licenses/by-sa/4.0/") }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(stringResource(R.string.info_licenza), fontSize = 14.sp, color = ColoreAccento)
+                }
+
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.info_versione, versione),
+                        fontSize = 12.sp,
+                        color = ColoreTestoTenue,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        stringResource(R.string.info_chiudi),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ColoreAccento,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).clickable { chiudi() }.padding(12.dp)
+                    )
                 }
             }
         }
