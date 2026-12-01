@@ -6,6 +6,7 @@ plugins {
 }
 
 // firma di release: keystore.properties resta fuori da git
+// release signing: keystore.properties is kept out of git
 val keystoreFile = rootProject.file("keystore.properties")
 val keystoreProps = Properties().apply {
     if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) }

@@ -1,6 +1,10 @@
 // MainActivity.kt - TV-B-Gone per Android
 // Invia in sequenza i codici POWER di TV-B-Gone con l'emettitore IR del telefono.
 // Codici: TV-B-Gone WORLDcodes, CC BY-SA 4.0 Mitch Altman, Limor Fried e altri.
+//
+// MainActivity.kt - TV-B-Gone for Android
+// Sends the TV-B-Gone POWER codes one after another through the phone's IR emitter.
+// Codes: TV-B-Gone WORLDcodes, CC BY-SA 4.0 Mitch Altman, Limor Fried and others.
 
 package it.tvbgone
 
@@ -75,12 +79,14 @@ import androidx.compose.ui.window.Dialog
 
 const val TAG = "TVBGone"
 const val PAUSA_TRA_CODICI_MS = 205L   // pausa tra un codice e l'altro, come nel firmware originale
+                                      // delay between codes, as in the original firmware
 
 const val ZONA_EU = 0
 const val ZONA_NA = 1
 const val ZONA_TUTTE = 2
 
 // palette: sfondo blu notte, pulsante rosso, accento ciano
+// palette: midnight blue background, red button, cyan accent
 val ColoreSfondoAlto = Color(0xFF161E3A)
 val ColoreSfondoBasso = Color(0xFF05070D)
 val ColoreRosso = Color(0xFFFF3B3B)
@@ -91,6 +97,7 @@ val ColoreTestoTenue = Color(0xFF8A93B0)
 val ColoreCard = Color(0x14FFFFFF)
 
 // un codice POWER già espanso: durate in microsecondi, ON/OFF alternati, inizia e finisce con ON
+// an expanded POWER code: durations in microseconds, alternating ON/OFF, starting and ending with ON
 class CodiceIr(val nome: String, val freq: Int, val pausaUs: Int, val pattern: IntArray)
 
 class MainActivity : ComponentActivity() {
@@ -102,6 +109,7 @@ class MainActivity : ComponentActivity() {
     @Volatile private var fermati = false
 
     // stato mostrato a schermo (scritto solo dal thread UI)
+    // state shown on screen (written only by the UI thread)
     private var stato by mutableStateOf("")
     private var infoIr by mutableStateOf("")
     private var inCorso by mutableStateOf(false)
@@ -111,12 +119,13 @@ class MainActivity : ComponentActivity() {
     private var nSaltati by mutableIntStateOf(0)
     private var nErrori by mutableIntStateOf(0)
     private var mostraInfo by mutableStateOf(false)
-    private var inPausa by mutableStateOf(false)   // fermato con STOP, si può riprendere
-    private var prossimo = 0                       // indice del prossimo codice da inviare
+    private var inPausa by mutableStateOf(false)   // fermato con STOP, si può riprendere / stopped with STOP, can be resumed
+    private var prossimo = 0                       // indice del prossimo codice da inviare / index of the next code to send
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // barre di sistema trasparenti con icone chiare, sopra lo sfondo scuro
+        // transparent system bars with light icons, over the dark background
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
@@ -129,11 +138,13 @@ class MainActivity : ComponentActivity() {
             stato = getString(R.string.ir_assente)
         } else {
             // intervalli di portante supportati dall'hardware (può essere null su alcuni HAL)
+            // carrier frequency ranges supported by the hardware (may be null on some HALs)
             portanti = ir!!.carrierFrequencies
             val p = portanti
             infoIr = if (p == null || p.isEmpty()) getString(R.string.portanti_sconosciute)
                      else getString(R.string.portanti_supportate, p.joinToString(", ") {
                          // frequenze fisse (min = max) come "38", intervalli come "30-60"
+                         // fixed frequencies (min = max) as "38", ranges as "30-60"
                          if (it.minFrequency == it.maxFrequency) khz(it.minFrequency)
                          else khz(it.minFrequency) + "-" + khz(it.maxFrequency)
                      } + " kHz")
@@ -152,6 +163,7 @@ class MainActivity : ComponentActivity() {
         if (hz % 1000 == 0) "${hz / 1000}" else String.format("%.1f", hz / 1000.0)
 
     // legge un file di codici dagli assets (formato generato da converti_codici.py)
+    // reads a code file from the assets (format produced by converti_codici.py)
     private fun caricaCodici(file: String): List<CodiceIr> {
         val lista = ArrayList<CodiceIr>()
         assets.open(file).bufferedReader().useLines { righe ->
@@ -166,6 +178,7 @@ class MainActivity : ComponentActivity() {
     }
 
     // costruisce la lista da inviare; con "tutte" prima EU poi NA, senza ripetere i codici in comune
+    // builds the list to send; with "all", EU first then NA, without repeating shared codes
     private fun listaPerZona(z: Int): List<CodiceIr> {
         if (z == ZONA_EU) return caricaCodici("codici_eu.txt")
         if (z == ZONA_NA) return caricaCodici("codici_na.txt")
@@ -181,10 +194,13 @@ class MainActivity : ComponentActivity() {
     // portante da usare per f: f stessa se supportata, altrimenti la supportata più vicina
     // (entro il 10%, i ricevitori IR tollerano lo scarto); 0 se il codice va saltato.
     // Molti HAL (es. Xiaomi) dichiarano solo poche frequenze fisse tipo 38000-38000.
+    // Carrier to use for f: f itself if supported, otherwise the closest supported one
+    // (within 10%, IR receivers tolerate the difference); 0 if the code must be skipped.
+    // Many HALs (e.g. Xiaomi) declare only a few fixed frequencies such as 38000-38000.
     private fun frequenzaDaUsare(f: Int): Int {
-        if (f <= 0) return 0                        // codici senza portante: non trasmissibili
+        if (f <= 0) return 0                        // codici senza portante: non trasmissibili / codes without carrier: can't be sent
         val p = portanti
-        if (p == null || p.isEmpty()) return f      // range ignoto: si prova comunque
+        if (p == null || p.isEmpty()) return f      // range ignoto: si prova comunque / unknown range: try anyway
         var migliore = 0
         var scartoMin = Int.MAX_VALUE
         for (r in p) {
@@ -205,6 +221,7 @@ class MainActivity : ComponentActivity() {
         fermati = false
         if (!inPausa) azzera()
         // si riparte da dove ci si era fermati (0 se è un nuovo giro)
+        // resume from where we stopped (0 for a new round)
         val inizio = prossimo
         val giaInviati = nInviati
         val giaSaltati = nSaltati
@@ -244,7 +261,7 @@ class MainActivity : ComponentActivity() {
                 if (freq != c.freq) Log.i(TAG, "${c.nome}: portante ${c.freq} Hz inviata a $freq Hz")
 
                 try {
-                    ir!!.transmit(freq, c.pattern)   // sincrona: ritorna a trasmissione finita
+                    ir!!.transmit(freq, c.pattern)   // sincrona: ritorna a trasmissione finita / synchronous: returns when done
                     inviati++
                 } catch (e: Exception) {
                     errori++
@@ -281,6 +298,7 @@ class MainActivity : ComponentActivity() {
     }
 
     // torna allo stato iniziale: il prossimo VIA! riparte dal primo codice
+    // back to the initial state: the next GO! starts again from the first code
     private fun azzera() {
         if (inCorso) return
         inPausa = false
@@ -303,7 +321,7 @@ class MainActivity : ComponentActivity() {
                 Column(
                     modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween   // lo spazio avanzato va tra gli elementi
+                    verticalArrangement = Arrangement.SpaceBetween   // lo spazio avanzato va tra gli elementi / leftover space goes between items
                 ) {
                     Spacer(Modifier.height(16.dp))
                     Text(
@@ -315,6 +333,8 @@ class MainActivity : ComponentActivity() {
                     )
                     // l'illustrazione prende quasi tutto lo spazio libero (max 170 dp) e si
                     // rimpicciolisce se lo schermo è basso, così sotto non si taglia niente
+                    // the illustration takes almost all the free space (max 170 dp) and
+                    // shrinks on short screens, so nothing below gets cut off
                     Image(
                         painter = painterResource(R.drawable.illustrazione),
                         contentDescription = null,
@@ -334,6 +354,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 // pulsante informazioni in alto a destra
+                // info button in the top right corner
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -354,6 +375,7 @@ class MainActivity : ComponentActivity() {
     }
 
     // grande pulsante rotondo con anello di avanzamento e onde IR animate durante l'invio
+    // big round button with progress ring and animated IR waves while sending
     @Composable
     private fun PulsanteIr() {
         val vibrazione = LocalHapticFeedback.current
@@ -379,6 +401,7 @@ class MainActivity : ComponentActivity() {
                 val raggioPulsante = 90.dp.toPx()
                 if (inCorso) {
                     // tre onde sfasate che si allargano e svaniscono
+                    // three staggered waves that expand and fade out
                     for (k in 0 until 3) {
                         val t = (fase + k / 3f) % 1f
                         drawCircle(
@@ -431,6 +454,7 @@ class MainActivity : ComponentActivity() {
     }
 
     // finestra con crediti, licenza dei codici e link al sito di TV-B-Gone
+    // dialog with credits, code license and links to the TV-B-Gone website
     @Composable
     private fun FinestraInfo(chiudi: () -> Unit) {
         val apriLink = LocalUriHandler.current
@@ -455,6 +479,7 @@ class MainActivity : ComponentActivity() {
                 Spacer(Modifier.height(20.dp))
 
                 // invito a scoprire i kit originali
+                // invitation to discover the original kits
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -509,6 +534,7 @@ class MainActivity : ComponentActivity() {
     }
 
     // pulsante per ripartire da capo, visibile solo da fermi dopo aver inviato qualcosa
+    // button to start over, visible only when stopped after sending something
     @Composable
     private fun PulsanteRicomincia() {
         val visibile = !inCorso && avanzamento > 0f
@@ -527,6 +553,7 @@ class MainActivity : ComponentActivity() {
     }
 
     // selettore della zona a pillola, con la voce scelta evidenziata
+    // pill-shaped region selector, with the chosen item highlighted
     @Composable
     private fun SelettoreZona() {
         val voci = listOf(ZONA_EU to R.string.zona_eu, ZONA_NA to R.string.zona_na, ZONA_TUTTE to R.string.zona_tutte)
@@ -548,7 +575,7 @@ class MainActivity : ComponentActivity() {
                         .clickable(enabled = !inCorso) {
                             if (zona != valore) {
                                 zona = valore
-                                azzera()   // cambiando zona si riparte dall'inizio
+                                azzera()   // cambiando zona si riparte dall'inizio / changing region restarts from the beginning
                             }
                         }
                         .padding(vertical = 10.dp),
@@ -567,6 +594,7 @@ class MainActivity : ComponentActivity() {
     }
 
     // riquadro con il codice in corso e i contatori
+    // panel with the current code and the counters
     @Composable
     private fun PannelloStato() {
         Column(

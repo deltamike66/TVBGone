@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- tema scuro con lo stesso colore di fondo dell'app, così all'avvio non c'è il lampo bianco -->
+    <!-- tema scuro con lo stesso colore di fondo dell'app, così all'avvio non c'è il lampo bianco
+         dark theme with the app's background color, so there's no white flash at startup -->
     <style name="Theme.TVBGone" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/sfondo</item>
     </style>

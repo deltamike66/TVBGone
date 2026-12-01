@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Manifest del template "Empty Activity" di Android Studio con progetto chiamato "TVBGone".
-     Se hai dato un altro nome al progetto, cambia Theme.TVBGone con il nome del tema generato. -->
+     Se hai dato un altro nome al progetto, cambia Theme.TVBGone con il nome del tema generato.
+     Manifest from Android Studio's "Empty Activity" template with a project named "TVBGone".
+     If you named the project differently, replace Theme.TVBGone with the generated theme name. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- AGGIUNTO: permesso per l'emettitore IR (di tipo normal, nessuna richiesta a runtime) -->
+    <!-- AGGIUNTO: permesso per l'emettitore IR (di tipo normal, nessuna richiesta a runtime)
+         ADDED: permission for the IR emitter (normal type, no runtime request) -->
     <uses-permission android:name="android.permission.TRANSMIT_IR" />
-    <!-- AGGIUNTO: l'app serve solo su telefoni con emettitore IR -->
+    <!-- AGGIUNTO: l'app serve solo su telefoni con emettitore IR
+         ADDED: the app is only useful on phones with an IR emitter -->
     <uses-feature android:name="android.hardware.consumerir" android:required="true" />
 
     <application
@@ -20,7 +24,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.TVBGone"
         tools:targetApi="31">
-        <!-- MODIFICATO: configChanges evita che la rotazione ricrei l'activity e interrompa l'invio -->
+        <!-- MODIFICATO: configChanges evita che la rotazione ricrei l'activity e interrompa l'invio
+             CHANGED: configChanges keeps rotation from recreating the activity and stopping the sending -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -13,16 +13,31 @@
 # Uso: python3 converti_codici.py WORLDcodes.cpp cartella_assets
 #
 # Licenza dei dati: CC BY-SA 4.0, Mitch Altman, Limor Fried e altri.
+#
+# Converts WORLDcodes.cpp (TV-B-Gone V2, format with uncompressed indexes)
+# into two text files to put in the Android app's assets:
+#   codici_eu.txt, codici_na.txt
+#
+# Format of each line (space-separated fields):
+#   name frequency_hz pause_us d1 d2 d3 ... dN
+# d1..dN are durations in microseconds, alternating ON/OFF, the first is ON,
+# the last is ON (N odd). The code's final OFF is removed from the pattern
+# and stored in "pausa_us": the app waits for it with a sleep after transmit().
+#
+# Usage: python3 converti_codici.py WORLDcodes.cpp assets_folder
+#
+# Data license: CC BY-SA 4.0, Mitch Altman, Limor Fried and others.
 
 import re
 import sys
 import os
 
-LIMITE_PATTERN_US = 2000000  # ConsumerIrManager trasmette solo pattern < 2 s
+LIMITE_PATTERN_US = 2000000  # ConsumerIrManager trasmette solo pattern < 2 s / only sends patterns < 2 s
 
 
 def togli_commenti(testo):
     # prima i commenti a blocco (includono i codici disattivati), poi quelli a riga
+    # block comments first (they include disabled codes), then line comments
     testo = re.sub(r"/\*.*?\*/", "", testo, flags=re.S)
     testo = re.sub(r"//[^\n]*", "", testo)
     return testo
@@ -85,7 +100,7 @@ def main():
         for i in s:
             durate.append(p[2 * i])
             durate.append(p[2 * i + 1])
-        pausa = durate.pop()  # OFF finale -> pausa dopo la trasmissione
+        pausa = durate.pop()  # OFF finale -> pausa dopo la trasmissione / final OFF -> pause after sending
 
         if 0 in durate:
             print("AVVISO %s: durata zero dentro il pattern" % nome)
