@@ -87,8 +87,12 @@ python3 strumenti/converti_codici.py fonti/WORLDcodes.cpp app/src/main/assets
   licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
   The converted files in `app/src/main/assets/` are distributed under the same
   license.
-- TV-B-Gone is a trademark of its respective owner. This app is an unofficial
-  project.
+- **App source code**: [MIT License](LICENSE).
+- TV-B-Gone was invented by Mitch Altman of
+  [Cornfield Electronics](https://www.cornfieldelectronics.com/); see also
+  [tvbgone.com](https://www.tvbgone.com/). TV-B-Gone is a trademark of its
+  respective owner. This is an unofficial app, published with the kind
+  permission of Mitch Altman, who allowed the use of the name and the graphic.
 
 ## Responsible use
 
@@ -187,8 +191,12 @@ python3 strumenti/converti_codici.py fonti/WORLDcodes.cpp app/src/main/assets
   con licenza [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
   I file convertiti in `app/src/main/assets/` sono distribuiti con la stessa
   licenza.
-- TV-B-Gone è un marchio del rispettivo proprietario. Questa app è un progetto
-  non ufficiale.
+- **Codice sorgente dell'app**: [licenza MIT](LICENSE).
+- TV-B-Gone è stato inventato da Mitch Altman di
+  [Cornfield Electronics](https://www.cornfieldelectronics.com/); vedi anche
+  [tvbgone.com](https://www.tvbgone.com/). TV-B-Gone è un marchio del rispettivo
+  proprietario. Questa è un'app non ufficiale, pubblicata con il gentile
+  permesso di Mitch Altman, che ha autorizzato l'uso del nome e della grafica.
 
 ## Uso responsabile
 

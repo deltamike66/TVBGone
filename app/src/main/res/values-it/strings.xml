@@ -23,9 +23,10 @@
     <string name="info_titolo">Informazioni</string>
     <string name="info_inventore">TV-B-Gone è stato inventato da Mitch Altman di Cornfield Electronics. Questa app porta la sua idea sui telefoni Android con emettitore IR integrato.</string>
     <string name="info_codici">Codici IR: TV-B-Gone WORLDcodes di Mitch Altman, Limor Fried e altri autori, con licenza CC BY-SA 4.0.</string>
-    <string name="info_non_ufficiale">Questa è un\'app non ufficiale, gratuita e senza pubblicità. TV-B-Gone è un marchio del rispettivo proprietario.</string>
+    <string name="info_non_ufficiale">Questa è un\'app non ufficiale, gratuita e senza pubblicità, pubblicata con il gentile permesso di Mitch Altman. TV-B-Gone è un marchio del rispettivo proprietario.</string>
     <string name="info_uso_responsabile">Usala per divertimento e con buon senso: non spegnere le TV dove servono.</string>
     <string name="info_sito">Scopri il TV-B-Gone originale</string>
+    <string name="info_cornfield">Cornfield Electronics</string>
     <string name="info_licenza">Licenza CC BY-SA 4.0</string>
     <string name="info_versione">Versione %1$s</string>
     <string name="info_chiudi">Chiudi</string>

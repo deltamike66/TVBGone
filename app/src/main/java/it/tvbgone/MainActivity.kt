@@ -471,6 +471,16 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(50))
+                        .clickable { apriLink.openUri("https://www.cornfieldelectronics.com/") }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(stringResource(R.string.info_cornfield), fontSize = 14.sp, color = ColoreAccento)
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(50))
                         .clickable { apriLink.openUri("https://creativecommons.org/licenses/by-sa/4.0/") }
                         .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center
