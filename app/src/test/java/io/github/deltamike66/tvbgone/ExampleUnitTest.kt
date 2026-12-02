@@ -1,4 +1,4 @@
-package it.tvbgone
+package io.github.deltamike66.tvbgone
 
 import org.junit.Test
 

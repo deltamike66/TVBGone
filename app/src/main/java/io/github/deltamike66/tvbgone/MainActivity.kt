@@ -6,7 +6,7 @@
 // Sends the TV-B-Gone POWER codes one after another through the phone's IR emitter.
 // Codes: TV-B-Gone WORLDcodes, CC BY-SA 4.0 Mitch Altman, Limor Fried and others.
 
-package it.tvbgone
+package io.github.deltamike66.tvbgone
 
 import android.content.Context
 import android.hardware.ConsumerIrManager

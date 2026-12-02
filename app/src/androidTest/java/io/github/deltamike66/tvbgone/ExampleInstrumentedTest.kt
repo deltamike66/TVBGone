@@ -1,4 +1,4 @@
-package it.tvbgone
+package io.github.deltamike66.tvbgone
 
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -19,6 +19,6 @@ class ExampleInstrumentedTest {
     fun useAppContext() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("it.tvbgone", appContext.packageName)
+        assertEquals("io.github.deltamike66.tvbgone", appContext.packageName)
     }
 }

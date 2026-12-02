@@ -13,13 +13,13 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "it.tvbgone"
+    namespace = "io.github.deltamike66.tvbgone"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "it.tvbgone"
+        applicationId = "io.github.deltamike66.tvbgone"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
