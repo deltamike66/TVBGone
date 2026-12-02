@@ -23,6 +23,15 @@ The app can only be installed on phones that have an IR emitter.
 
 ## Installing
 
+### Download the APK
+
+Download `TVBGone-<version>.apk` from the
+[latest release](https://github.com/deltamike66/TVBGone/releases/latest), open
+it on the phone and allow installs from unknown sources.
+
+> Upgrading from 1.0: version 1.1 has a new package name, so it cannot update
+> 1.0. Uninstall 1.0 first, then install the new version.
+
 ### Build from source
 
 1. Install [Android Studio](https://developer.android.com/studio)
@@ -94,6 +103,11 @@ python3 strumenti/converti_codici.py fonti/WORLDcodes.cpp app/src/main/assets
   respective owner. This is an unofficial app, published with the kind
   permission of Mitch Altman, who allowed the use of the name and the graphic.
 
+## Privacy
+
+The app collects no data and does not use the internet: see the
+[privacy policy](https://deltamike66.github.io/TVBGone/privacy).
+
 ## Responsible use
 
 Use it for fun and with good sense: do not switch off TVs where they serve a
@@ -125,6 +139,16 @@ centinaia di modelli di televisori, spegnendo le TV intorno a te.
 L'app si installa solo sui telefoni che hanno l'emettitore IR.
 
 ## Installazione
+
+### Scaricare l'APK
+
+Scarica `TVBGone-<versione>.apk` dall'[ultima
+release](https://github.com/deltamike66/TVBGone/releases/latest), aprilo sul
+telefono e autorizza l'installazione da origini sconosciute.
+
+> Se hai la 1.0: dalla versione 1.1 il nome del pacchetto è cambiato, quindi
+> non può aggiornare la 1.0. Disinstalla prima la 1.0, poi installa la nuova
+> versione.
 
 ### Compilare dai sorgenti
 
@@ -197,6 +221,11 @@ python3 strumenti/converti_codici.py fonti/WORLDcodes.cpp app/src/main/assets
   [tvbgone.com](https://www.tvbgone.com/). TV-B-Gone è un marchio del rispettivo
   proprietario. Questa è un'app non ufficiale, pubblicata con il gentile
   permesso di Mitch Altman, che ha autorizzato l'uso del nome e della grafica.
+
+## Privacy
+
+L'app non raccoglie dati e non usa internet: vedi l'[informativa sulla
+privacy](https://deltamike66.github.io/TVBGone/privacy#informativa-sulla-privacy).
 
 ## Uso responsabile
 
