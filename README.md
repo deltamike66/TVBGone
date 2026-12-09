@@ -23,6 +23,14 @@ The app can only be installed on phones that have an IR emitter.
 
 ## Installing
 
+### Google Play
+
+<a href="https://play.google.com/store/apps/details?id=io.github.deltamike66.tvbgone"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="80" alt="Get it on Google Play"></a>
+
+The easiest way: install it from
+[Google Play](https://play.google.com/store/apps/details?id=io.github.deltamike66.tvbgone)
+and it will update automatically.
+
 ### Download the APK
 
 Download `TVBGone-<version>.apk` from the
@@ -31,6 +39,10 @@ it on the phone and allow installs from unknown sources.
 
 > Upgrading from 1.0: version 1.1 has a new package name, so it cannot update
 > 1.0. Uninstall 1.0 first, then install the new version.
+
+> The Google Play version and the APK from the releases are the same app, but
+> they are signed with different keys and cannot update each other: to switch
+> from one to the other, uninstall the app first.
 
 ### Build from source
 
@@ -140,6 +152,14 @@ L'app si installa solo sui telefoni che hanno l'emettitore IR.
 
 ## Installazione
 
+### Google Play
+
+<a href="https://play.google.com/store/apps/details?id=io.github.deltamike66.tvbgone&hl=it"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/it_badge_web_generic.png" height="80" alt="Disponibile su Google Play"></a>
+
+Il modo più semplice: installala da
+[Google Play](https://play.google.com/store/apps/details?id=io.github.deltamike66.tvbgone&hl=it)
+e si aggiornerà da sola.
+
 ### Scaricare l'APK
 
 Scarica `TVBGone-<versione>.apk` dall'[ultima
@@ -149,6 +169,10 @@ telefono e autorizza l'installazione da origini sconosciute.
 > Se hai la 1.0: dalla versione 1.1 il nome del pacchetto è cambiato, quindi
 > non può aggiornare la 1.0. Disinstalla prima la 1.0, poi installa la nuova
 > versione.
+
+> La versione di Google Play e l'APK delle release sono la stessa app, ma sono
+> firmate con chiavi diverse e non possono aggiornarsi a vicenda: per passare
+> dall'una all'altra disinstalla prima l'app.
 
 ### Compilare dai sorgenti
 
