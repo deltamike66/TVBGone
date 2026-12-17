@@ -12,6 +12,12 @@
     <string name="pulsante_riprendi">RIPRENDI</string>
     <string name="ricomincia">↺  Ricomincia</string>
 
+    <string name="stealth">Modalità invisibile (schermo nero)</string>
+    <string name="stealth_pausa">in pausa</string>
+    <string name="stealth_continua">continua</string>
+    <string name="stealth_stop">stop</string>
+    <string name="stealth_ok">OK</string>
+
     <string name="zona_eu">Europa</string>
     <string name="zona_na">America</string>
     <string name="zona_tutte">Tutte</string>

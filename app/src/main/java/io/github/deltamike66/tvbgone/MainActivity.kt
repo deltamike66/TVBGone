@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -28,6 +29,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +46,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -66,6 +70,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -76,6 +81,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.core.content.edit
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import java.util.Locale
 
 const val TAG = "TVBGone"
 const val PAUSA_TRA_CODICI_MS = 205L   // pausa tra un codice e l'altro, come nel firmware originale
@@ -121,6 +131,8 @@ class MainActivity : ComponentActivity() {
     private var mostraInfo by mutableStateOf(false)
     private var inPausa by mutableStateOf(false)   // fermato con STOP, si può riprendere / stopped with STOP, can be resumed
     private var prossimo = 0                       // indice del prossimo codice da inviare / index of the next code to send
+    private var stealth by mutableStateOf(false)   // casella "modalità invisibile" / "stealth mode" checkbox
+    private var schermoNero by mutableStateOf(false)   // schermata nera della modalità invisibile attiva / stealth black screen shown
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -132,6 +144,7 @@ class MainActivity : ComponentActivity() {
         )
 
         stato = getString(R.string.stato_pronto)
+        stealth = getPreferences(MODE_PRIVATE).getBoolean("stealth", false)
         ir = getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
         if (ir == null || !ir!!.hasIrEmitter()) {
             ir = null
@@ -160,7 +173,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun khz(hz: Int): String =
-        if (hz % 1000 == 0) "${hz / 1000}" else String.format("%.1f", hz / 1000.0)
+        if (hz % 1000 == 0) "${hz / 1000}" else String.format(Locale.getDefault(), "%.1f", hz / 1000.0)
 
     // legge un file di codici dagli assets (formato generato da converti_codici.py)
     // reads a code file from the assets (format produced by converti_codici.py)
@@ -297,6 +310,29 @@ class MainActivity : ComponentActivity() {
         worker?.interrupt()
     }
 
+    // modalità invisibile: schermo nero, barre di sistema nascoste e luminosità al minimo
+    // stealth mode: black screen, hidden system bars and minimum brightness
+    private fun entraStealth() {
+        schermoNero = true
+        val barre = WindowCompat.getInsetsController(window, window.decorView)
+        barre.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        barre.hide(WindowInsetsCompat.Type.systemBars())
+        window.attributes = window.attributes.apply { screenBrightness = 0.01f }
+    }
+
+    private fun esciStealth() {
+        schermoNero = false
+        WindowCompat.getInsetsController(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
+        window.attributes = window.attributes.apply {
+            screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+    }
+
+    private fun cambiaStealth(attivo: Boolean) {
+        stealth = attivo
+        getPreferences(MODE_PRIVATE).edit { putBoolean("stealth", attivo) }
+    }
+
     // torna allo stato iniziale: il prossimo VIA! riparte dal primo codice
     // back to the initial state: the next GO! starts again from the first code
     private fun azzera() {
@@ -347,7 +383,7 @@ class MainActivity : ComponentActivity() {
                     Spacer(Modifier.weight(1f))
 
                     SelettoreZona()
-                    Spacer(Modifier.height(16.dp))
+                    CasellaStealth()
                     PannelloStato()
                     Spacer(Modifier.height(12.dp))
                     Text(infoIr, fontSize = 11.sp, color = ColoreTestoTenue, textAlign = TextAlign.Center)
@@ -370,6 +406,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 if (mostraInfo) FinestraInfo { mostraInfo = false }
+                if (schermoNero) SchermoNero()
             }
         }
     }
@@ -430,7 +467,11 @@ class MainActivity : ComponentActivity() {
                     .background(Brush.radialGradient(listOf(lerp(colore, Color.White, 0.3f), colore)))
                     .clickable(enabled = ir != null) {
                         vibrazione.performHapticFeedback(HapticFeedbackType.LongPress)
-                        if (inCorso) ferma() else avvia()
+                        if (inCorso) ferma()
+                        else {
+                            if (stealth) entraStealth()
+                            avvia()
+                        }
                     },
                 contentAlignment = Alignment.Center
             ) {
@@ -589,6 +630,72 @@ class MainActivity : ComponentActivity() {
                                 else if (inCorso) ColoreTestoTenue else Color.White
                     )
                 }
+            }
+        }
+    }
+
+    // casella per attivare la modalità invisibile
+    // checkbox to turn on stealth mode
+    @Composable
+    private fun CasellaStealth() {
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(50))
+                .clickable(enabled = !inCorso) { cambiaStealth(!stealth) }
+                .padding(end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = stealth,
+                onCheckedChange = null,   // gestito dalla riga intera / handled by the whole row
+                enabled = !inCorso,
+                colors = CheckboxDefaults.colors(checkedColor = ColoreAccento, uncheckedColor = ColoreTestoTenue),
+                modifier = Modifier.padding(12.dp)
+            )
+            Text(stringResource(R.string.stealth), fontSize = 14.sp, color = if (inCorso) ColoreTestoTenue else Color.White)
+        }
+    }
+
+    // schermata nera della modalità invisibile: durante l'invio un tocco mette in pausa,
+    // in pausa si sceglie se continuare o fermarsi, a fine giro un tocco torna all'app
+    // stealth black screen: while sending a tap pauses, when paused you choose whether
+    // to continue or stop, at the end of the round a tap goes back to the app
+    @Composable
+    private fun SchermoNero() {
+        val coloreScritte = Color(0xFF9E9E9E)
+        BackHandler { if (inCorso) ferma() else esciStealth() }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .pointerInput(Unit) {
+                    detectTapGestures {
+                        if (inCorso) ferma()
+                        else if (!inPausa) esciStealth()
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            if (!inCorso && inPausa) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.stealth_pausa), fontSize = 10.sp, color = coloreScritte)
+                    Row {
+                        Text(
+                            stringResource(R.string.stealth_continua),
+                            fontSize = 10.sp,
+                            color = coloreScritte,
+                            modifier = Modifier.clickable { avvia() }.padding(16.dp)
+                        )
+                        Text(
+                            stringResource(R.string.stealth_stop),
+                            fontSize = 10.sp,
+                            color = coloreScritte,
+                            modifier = Modifier.clickable { esciStealth() }.padding(16.dp)
+                        )
+                    }
+                }
+            } else if (!inCorso) {
+                Text(stringResource(R.string.stealth_ok), fontSize = 10.sp, color = coloreScritte)
             }
         }
     }

@@ -14,6 +14,12 @@
     <string name="pulsante_riprendi">RESUME</string>
     <string name="ricomincia">↺  Start over</string>
 
+    <string name="stealth">Stealth mode (black screen)</string>
+    <string name="stealth_pausa">paused</string>
+    <string name="stealth_continua">continue</string>
+    <string name="stealth_stop">stop</string>
+    <string name="stealth_ok">OK</string>
+
     <string name="zona_eu">Europe</string>
     <string name="zona_na">America</string>
     <string name="zona_tutte">All</string>

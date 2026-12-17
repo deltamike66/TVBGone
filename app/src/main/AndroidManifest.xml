@@ -23,14 +23,13 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.TVBGone"
-        tools:targetApi="31">
+        tools:targetApi="33">
         <!-- MODIFICATO: configChanges evita che la rotazione ricrei l'activity e interrompa l'invio
              CHANGED: configChanges keeps rotation from recreating the activity and stopping the sending -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
-            android:label="@string/app_name"
             android:theme="@style/Theme.TVBGone">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
